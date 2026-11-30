@@ -72,6 +72,7 @@ function toast(m,err){const r=document.getElementById('toastRoot');if(!r)return;
 .vf .vkpis{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}.vf .vkpi{background:var(--vcard);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}
 .vf .vkpi b{display:block;font-size:22px}.vf .vkpi span{font-size:12px;color:var(--muted)}
 .vf .vlist{margin:0;padding:0;list-style:none}.vf .vlist li{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.vf .vlist li small{display:block;color:var(--muted)}
+.vf .vpp{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px dashed var(--line)}.vf .vpp input{max-width:none}.vf .vppx{padding:6px 10px}.vf .vobsbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:13px;padding:6px 0 0;cursor:pointer}.vf textarea.vobs{margin-top:8px;min-height:44px;font-size:14px}@media (max-width:600px){.vf .vpp{grid-template-columns:1fr auto}.vf .vpp input[data-f=e]{grid-column:1}.vf .vpp .vppx{grid-row:1/3;grid-column:2;align-self:center}}
 .vf .vmat{display:flex;gap:8px;align-items:center;margin-top:6px}.vf .vmat input{max-width:90px}
 .vf .vtop{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.vf .vtop h2{margin:0;font-size:17px;flex:1;min-width:200px}
 .vf .vsaved{font-size:12px;color:var(--muted)}.vf .vsaved.err{color:var(--vbad)}
@@ -84,7 +85,7 @@ function toast(m,err){const r=document.getElementById('toastRoot');if(!r)return;
 const VYN=['Sí','No','No sé'];
 const VQ={
  recinto:[
-  ['Visita',[{k:'asist',q:'Asistentes',t:'text',ph:'Nombres y empresa'},{k:'cont',q:'Contactos del recinto (mantenimiento, electricista, seguridad)',t:'area'}]],
+  ['Visita',[{k:'asist',q:'Asistentes',t:'people'},{k:'cont',q:'Contactos del recinto (mantenimiento, electricista, seguridad)',t:'area'}]],
   ['Accesos para el montaje',[
    {k:'puerta',q:'Puerta de acceso más estrecha (ancho × alto)',t:'text',ph:'p. ej. 0,90 × 2,10 m'},
    {k:'montac',q:'¿Hay montacargas o ascensor?',t:'yn'},
@@ -143,10 +144,10 @@ const VQ={
    {k:'ubicD',q:'Nueva ubicación / observaciones',t:'text',show:a=>a.ubic==='No'}]],
   ['Corriente',[
    {k:'inst',q:'¿Existe instalación eléctrica?',t:'yn',req:1,bad:'No',why:'Sin instalación eléctrica'},
+   {k:'dist',q:'Distancia del recurso a la toma de corriente',t:'num',u:'m',show:a=>a.inst==='Sí'},
    {k:'excl',q:'¿Es exclusiva para nuestros recursos?',t:'yn',show:a=>a.inst==='Sí'},
    {k:'ntomas',q:'¿Cuántas tomas hay disponibles para este recurso?',t:'num',u:'tomas',show:a=>a.inst==='Sí',calc:'tomas'},
    {k:'toma',q:'¿Hay toma de corriente en el punto del recurso?',t:'yn',req:1,show:a=>a.inst==='Sí',bad:'No',why:'Sin toma de corriente'},
-   {k:'dist',q:'Distancia a la toma de corriente más cercana',t:'num',u:'m',show:a=>a.inst==='Sí'},
    {k:'tipoT',q:'Tipo de toma',t:'chips',o:['Schuko','Industrial','Regleta existente'],show:a=>a.toma==='Sí'},
    {k:'elec',q:'¿Quién hace la instalación eléctrica?',t:'chips',o:['Instalación propia','Electricista por nuestra parte','Instalación por parte del cliente'],req:1,bad:'Electricista por nuestra parte',why:'Contratar electricista',bad2:'Instalación por parte del cliente',why2:'Instalación eléctrica a cargo del cliente: coordinar y confirmar plazos'}]],
   ['Red',[
@@ -164,7 +165,7 @@ const VQ={
    {k:'ancho',q:'Ancho de imagen deseado',t:'num',u:'m',req:1,calc:'throw'},
    {k:'haz',q:'¿Hay obstáculos en el haz?',t:'yn',bad:'Sí',why:'Obstáculos en el haz del proyector'},
    {k:'sombra',q:'¿El público hará sombra?',t:'yn',bad:'Sí',why:'El público hará sombra'},
-   {k:'sup',q:'Superficie de proyección',t:'chips',o:['Pared blanca','Pared de color','Pantalla','Suelo','Superficie irregular']},
+   {k:'sup',q:'Superficie de proyección',t:'chips',o:['Pared blanca','Pantalla','Suelo','Superficie irregular']},
    {k:'amb',q:'Luz ambiente',t:'chips',o:['Oscuro','Penumbra','Mucha luz'],bad:'Mucha luz',why:'Mucha luz ambiente para proyección'},
    {k:'mant',q:'¿Acceso fácil para mantenimiento (filtros, limpieza)?',t:'yn',bad:'No',why:'Mal acceso para mantenimiento'},
    {k:'dRep',q:'Distancia al reproductor',t:'num',u:'m',calc:'video'}]]],
@@ -228,6 +229,9 @@ function vAreaAgg(ar){const as=vAreaSt(ar),sts=ar.items.map(vStatus),nb=sts.filt
 const vBadge=(st,x)=>'<span class="vbadge b-'+st+'">'+({ok:'OK',pen:'Pendiente',bad:'Acción'}[st])+(x?' · '+vesc(x):'')+'</span>';
 function vPhotos(id){const scope=id;const saved=(VV.data.fotos||[]).filter(f=>f.scope===scope);const loc=VV.local[scope]||[];
  return (VV.token?loc.map(u=>'<img src="'+u+'">').join(''):saved.map(f=>'<a href="https://drive.google.com/file/d/'+vesc(f.id)+'/view" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id='+vesc(f.id)+'&sz=w160" alt="foto"></a>').join(''))+(VV.token&&saved.length>loc.length?'<span class="vhelp">'+saved.length+' fotos guardadas</span>':'')}
+function vPeople(v){if(!v)return [];try{const x=JSON.parse(v);if(Array.isArray(x))return x.map(p=>({n:String(p.n||''),e:String(p.e||'')}))}catch(e){}return [{n:String(v),e:''}]}
+const vPeopleTxt=v=>vPeople(v).filter(p=>p.n||p.e).map(p=>p.n+(p.e?' — '+p.e:'')).join('\n');
+const VOBS=new Set(['yn','chips','num','dims']);
 function vQ(s,q,a){
  if(!vVis(q,a))return '';
  const v=a[q.k]??'',id=s+'|'+q.k;let h='<div class="vq"><label class="l">'+vesc(q.q)+(q.req?' <span style="color:var(--vbad)">*</span>':'')+'</label>';
@@ -236,8 +240,10 @@ function vQ(s,q,a){
  else if(q.t==='text')h+='<input type="text" data-vin="'+vesc(id)+'" value="'+vesc(v)+'" placeholder="'+vesc(q.ph||'')+'">';
  else if(q.t==='area')h+='<textarea data-vin="'+vesc(id)+'">'+vesc(v)+'</textarea>';
  else if(q.t==='dims')h+='<div class="vrow3">'+['Largo','Ancho','Alto libre'].map((l,i)=>'<div><div class="vhelp" style="margin:0 0 3px">'+l+'</div><div class="vunit"><input type="number" inputmode="decimal" step="0.01" min="0" data-vin="'+vesc(s+'|med'+i)+'" value="'+vesc(a['med'+i]??'')+'"><span>m</span></div></div>').join('')+'</div>';
+ else if(q.t==='people'){const ps=vPeople(v);const rows=(ps.length?ps:[{n:'',e:''}]);h+=rows.map((p,i)=>'<div class="vpp"><input type="text" placeholder="Nombre" data-vpp="'+vesc(id)+'" data-i="'+i+'" data-f="n" value="'+vesc(p.n)+'"><input type="text" placeholder="Empresa / cargo" data-vpp="'+vesc(id)+'" data-i="'+i+'" data-f="e" value="'+vesc(p.e)+'"><button type="button" class="btn secondary vppx" data-vppdel="'+vesc(id)+'" data-i="'+i+'" title="Quitar">✕</button></div>').join('')+'<button type="button" class="btn secondary" data-vppadd="'+vesc(id)+'" style="margin-top:6px">+ Añadir asistente</button>'}
  else if(q.t==='photo')h+='<label class="btn secondary vphotobtn">📷 Hacer / añadir foto<input type="file" accept="image/*" capture="environment" multiple data-vph="'+vesc(id)+'"></label><div class="vphotos" data-vphl="'+vesc(id)+'">'+vPhotos(id)+'</div>';
  if(q.calc)h+='<div class="vcalc" data-vcalc="'+vesc(s+'|'+q.calc)+'"></div>';
+ if(VOBS.has(q.t)){const ok=q.k+'_obs',ov=a[ok]??'';h+=(ov||VV.obsOpen[s+'|'+ok])?'<textarea class="vobs" placeholder="Observaciones" data-vin="'+vesc(s+'|'+ok)+'">'+vesc(ov)+'</textarea>':'<button type="button" class="vobsbtn" data-vobs="'+vesc(s+'|'+ok)+'">+ Observaciones</button>'}
  return h+'</div>'}
 function vGroups(s,G){const a=vA(s);return G.map(([g,qs])=>{const inner=qs.map(q=>vQ(s,q,a)).join('');return inner?'<div class="vgrp">'+vesc(g)+'</div>'+inner:''}).join('')}
 function vMatHtml(item){const m=VV.S.mat[item.id]||{};return '<div class="vgrp">Material necesario para dar corriente / red</div><div class="vchips">'+VMATS.map(x=>'<button type="button" data-vmat="'+vesc(item.id)+'" data-v="'+vesc(x)+'" class="'+(m[x]!=null?'on':'')+'">'+vesc(x)+'</button>').join('')+'</div>'+Object.keys(m).map(x=>'<div class="vmat"><span style="flex:1;font-size:13px">'+vesc(x)+'</span><input type="number" inputmode="decimal" min="0" placeholder="cant." data-vmq="'+vesc(item.id)+'" data-v="'+vesc(x)+'" value="'+vesc(m[x])+'"><span class="vhelp" style="margin:0">'+(/Alargador|Canaleta|Cable|Línea/.test(x)?'m':'uds')+'</span></div>').join('')}
@@ -297,7 +303,7 @@ async function vUpload(id,files){
   catch(e){vSavedTxt('No se pudo subir la foto: '+e.message,true)}}}
 function vInit(data,token,autor){
  let pend={set:{},mat:{}};try{const x=JSON.parse(localStorage.getItem('mtm_visita_pend_'+(token||data.visita.id))||'null');if(x&&x.set)pend=x}catch(e){}
- VV={data,token,autor,S:{a:(data.datos&&data.datos.a)||{},mat:(data.datos&&data.datos.mat)||{}},pend,open:{},tab:'recinto',local:{}};
+ VV={data,token,autor,S:{a:(data.datos&&data.datos.a)||{},mat:(data.datos&&data.datos.mat)||{}},pend,open:{},tab:'recinto',local:{},obsOpen:{}};
  Object.entries(pend.set).forEach(([k,v])=>{const [s,q]=k.split('|');vA(s)[q]=v});
  if(data.areas[0])VV.open['a:'+data.areas[0].id]=true;
  if(Object.keys(pend.set).length)setTimeout(vFlush,500)}
@@ -307,22 +313,28 @@ document.addEventListener('click',e=>{
  if(t.dataset.vtab){VV.tab=t.dataset.vtab;vDraw();window.scrollTo(0,0);return}
  if(t.dataset.vtog){VV.open[t.dataset.vtog]=!VV.open[t.dataset.vtog];t.parentElement.classList.toggle('vclosed');return}
  if(t.dataset.vch){const i=t.dataset.vch.indexOf('|'),s=t.dataset.vch.slice(0,i),k=t.dataset.vch.slice(i+1);vSet(s,k,vA(s)[k]===t.dataset.v?'':t.dataset.v);vDraw();return}
- if(t.dataset.vmat){const m=VV.S.mat[t.dataset.vmat]||{};vSetMat(t.dataset.vmat,t.dataset.v,m[t.dataset.v]!=null?null:'');vDraw()}
+ if(t.dataset.vmat){const m=VV.S.mat[t.dataset.vmat]||{};vSetMat(t.dataset.vmat,t.dataset.v,m[t.dataset.v]!=null?null:'');vDraw();return}
 });
+document.addEventListener('click',e=>{const t=e.target.closest('.vf [data-vobs],.vf [data-vppadd],.vf [data-vppdel]');if(!t||!VV)return;
+ if(t.dataset.vobs){VV.obsOpen[t.dataset.vobs]=true;vDraw();const ta=document.querySelector('[data-vin="'+CSS.escape(t.dataset.vobs)+'"]');if(ta)ta.focus();return}
+ const id=t.dataset.vppadd||t.dataset.vppdel,i=id.indexOf('|'),s=id.slice(0,i),k=id.slice(i+1);let ps=vPeople(vA(s)[k]);if(!ps.length)ps=[{n:'',e:''}];
+ if(t.dataset.vppadd)ps.push({n:'',e:''});else ps.splice(+t.dataset.i,1);
+ vSet(s,k,JSON.stringify(ps));vDraw();if(t.dataset.vppadd){const ins=document.querySelectorAll('[data-vpp="'+CSS.escape(id)+'"][data-f=n]');if(ins.length)ins[ins.length-1].focus()}});
 document.addEventListener('input',e=>{const t=e.target;if(!VV||!t.closest||!t.closest('.vf'))return;
  if(t.dataset.vin){const i=t.dataset.vin.indexOf('|');vSet(t.dataset.vin.slice(0,i),t.dataset.vin.slice(i+1),t.value);vRefresh()}
- if(t.dataset.vmq)vSetMat(t.dataset.vmq,t.dataset.v,t.value)});
+ if(t.dataset.vmq)vSetMat(t.dataset.vmq,t.dataset.v,t.value);
+ if(t.dataset.vpp){const id=t.dataset.vpp,i=id.indexOf('|'),s=id.slice(0,i),k=id.slice(i+1);const ps=vPeople(vA(s)[k]);while(ps.length<=+t.dataset.i)ps.push({n:'',e:''});ps[+t.dataset.i][t.dataset.f]=t.value;vSet(s,k,JSON.stringify(ps))}});
 document.addEventListener('change',e=>{const t=e.target;if(!VV||!t.dataset||!t.dataset.vph||!t.files||!t.files.length)return;vUpload(t.dataset.vph,[...t.files]);t.value=''});
 window.addEventListener('beforeunload',e=>{if(VV&&(Object.keys(VV.pend.set).length||Object.keys(VV.pend.mat).length)){vFlush();e.preventDefault();e.returnValue=''}});
 
 /* ---- informe (Google Docs) ---- */
-function vAns(G,a){const rows=[];G.forEach(([g,qs])=>qs.forEach(q=>{if(!vVis(q,a)||q.t==='photo')return;let v=a[q.k];if(q.t==='dims'){const d=[0,1,2].map(i=>a[q.k+i]).filter(x=>x!==''&&x!=null);v=d.length?['Largo','Ancho','Alto'].map((l,i)=>l+' '+(a[q.k+i]||'—')).join(' · ')+' m':''}if(v===''||v==null)return;rows.push([(g!=='Visita'&&G.length>1?g+' · ':'')+q.q.replace(/^¿|\?$/g,''),String(v)+(q.u&&v!==''?' '+q.u:'')])}));return rows}
+function vAns(G,a){const rows=[];G.forEach(([g,qs])=>qs.forEach(q=>{if(!vVis(q,a)||q.t==='photo')return;let v=a[q.k];const ob=a[q.k+'_obs'];if(q.t==='people')v=vPeopleTxt(v);if(q.t==='dims'){const d=[0,1,2].map(i=>a[q.k+i]).filter(x=>x!==''&&x!=null);v=d.length?['Largo','Ancho','Alto'].map((l,i)=>l+' '+(a[q.k+i]||'—')).join(' · ')+' m':''}if((v===''||v==null)&&!ob)return;rows.push([(g!=='Visita'&&G.length>1?g+' · ':'')+q.q.replace(/^¿|\?$/g,''),(v===''||v==null?'—':String(v)+(q.u?' '+q.u:''))+(ob?' · Obs.: '+ob:'')])}));return rows}
 function vReport(){const m=vSummary(),V=VV.data.visita,rc=vA('recinto');const sec=[];
  sec.push({h:1,title:'Recinto',rows:vAns(VQ.recinto,rc),scope:'recinto'});
  VV.data.areas.forEach(ar=>{const ag=vAreaAgg(ar);sec.push({h:1,title:ar.n,status:{ok:'OK',pen:'Pendiente',bad:'Acción'}[ag.st],rows:vAns(VQ.area,vA('a:'+ar.id)),scope:'a:'+ar.id});
   ar.items.forEach(it=>{const s=vStatus(it),a=vA('r:'+it.id),mat=Object.entries(VV.S.mat[it.id]||{}).map(([k,v])=>k+(v?' ('+v+')':'')).join(', ');const rows=vAns(vQs(it),a);vCalcs(it,a).forEach(c=>rows.push(['Comprobación',c.txt]));if(mat)rows.push(['Material necesario',mat]);
    sec.push({h:2,title:it.n,status:{ok:'OK',pen:'Pendiente',bad:'Acción'}[s.st],sub:it.eq.map(e=>e.n+(e.u>1?' ×'+e.u:'')).join(' · '),rows,scope:'r:'+it.id})})});
- return {meta:[['Visita',V.titulo],['Fecha',String(V.fecha||'').slice(0,10)],['Asistentes',rc.asist||'']],resumen:m.ok+' recursos OK · '+m.pen.length+' pendientes · '+m.bad+' con acción. Electricidad: '+m.eN+' por nuestra parte, '+m.eC+' por el cliente. Red: '+m.rN+' por nuestra parte, '+m.rC+' por el cliente.',acciones:m.acts,material:Object.entries(m.tot).map(([k,v])=>[k,v||'—']),secciones:sec}}
+ return {meta:[['Visita',V.titulo],['Fecha',String(V.fecha||'').slice(0,10)],['Asistentes',vPeopleTxt(rc.asist).replace(/\n/g,'; ')||'']],resumen:m.ok+' recursos OK · '+m.pen.length+' pendientes · '+m.bad+' con acción. Electricidad: '+m.eN+' por nuestra parte, '+m.eC+' por el cliente. Red: '+m.rN+' por nuestra parte, '+m.rC+' por el cliente.',acciones:m.acts,material:Object.entries(m.tot).map(([k,v])=>[k,v||'—']),secciones:sec}}
 
 /* ---- vista del propietario (pestaña Visitas del proyecto) ---- */
 let visitaList=null,visitaListPid='',visitaOpenId='';
@@ -337,7 +349,7 @@ function visitas(){
 async function visitaOpen(id){try{toast('Abriendo visita…');const d=await api('getVisita',{id});vInit(d,'','');visitaOpenId=id;render();window.scrollTo(0,0)}catch(e){toast(e.message,true)}}
 function visitaShareModal(force){
  const V=VV.data.visita,L=VV.data.link||{};
- if(!L.base||force){quickModal('Dirección pública para visitas','Dirección de la página pública del formulario (GitHub Pages, …github.io/…). Se usa para todos los enlaces de visita; los enlaces ya enviados con la dirección anterior dejan de valer si cambias de sitio.','<div class="field"><label>Dirección pública del formulario</label><input name="url" value="'+vesc(L.base||'')+'" placeholder="https://usuario.github.io/mtm-visitas/"></div>',async f=>{await api('setVisitaBaseUrl',{url:f.elements.url.value});VV.data.link.base=f.elements.url.value.trim().replace(/\?.*$/,'');setTimeout(visitaShareModal,50);return true},'Guardar',480);return}
+ if(!L.base||force){quickModal('Dirección pública para visitas','Dirección de la página pública del formulario (GitHub Pages, …github.io/…). Se usa para todos los enlaces de visita; los enlaces ya enviados con la dirección anterior dejan de valer si cambias de sitio.','<div class="field"><label>Dirección pública del formulario</label><input name="url" value="'+vesc(L.base||'')+'" placeholder="https://usuario.github.io/mtm-visitas/"></div>',async f=>{await api('setVisitaBaseUrl',{url:f.elements.url.value});if(VV.data.link&&VV.data.link.activo)VV.data.link=await api('setVisitaLink',{id:VV.data.visita.id,activo:true});else VV.data.link.base=f.elements.url.value.trim().replace(/[?#].*$/,'');setTimeout(visitaShareModal,50);return true},'Guardar',480);return}
  const draw=()=>{const L=VV.data.link,txt='Formulario de visita técnica · '+(lookup(state.projects,projectId).nombre||'')+': '+L.url;
   $('#modalRoot').innerHTML='<div class="modalback" id="modalback"><div class="modal" role="dialog" aria-modal="true" style="width:min(560px,100%)"><h2>Compartir la visita</h2><div class="sub">Quien tenga el enlace puede ver y rellenar solo este formulario (sin precios, proveedores ni otros proyectos). Puedes desactivarlo cuando quieras.</div>'
   +(L.activo&&L.url?'<div class="field"><label>Enlace</label><input id="vlink" readonly value="'+vesc(L.url)+'" onclick="this.select()"></div><div class="stack" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-action="visitaCopy">Copiar enlace</button><a class="btn secondary" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(txt)+'">WhatsApp ↗</a><a class="btn secondary" href="mailto:?subject='+encodeURIComponent('Visita técnica · '+(lookup(state.projects,projectId).nombre||''))+'&body='+encodeURIComponent(txt)+'">Email ↗</a></div><div class="modal-actions"><button class="btn secondary" data-action="visitaBase" title="Cambiar la dirección pública del formulario">Dirección pública…</button><button class="btn secondary" data-action="visitaLinkNew" title="El enlace anterior deja de funcionar">Cambiar enlace</button><button class="btn danger" data-action="visitaLinkOff">Desactivar enlace</button><button class="btn secondary" data-action="closeModal">Cerrar</button></div>'
