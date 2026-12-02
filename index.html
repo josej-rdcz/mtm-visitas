@@ -149,13 +149,13 @@ const VQ={
    {k:'ntomas',q:'¿Cuántas tomas hay disponibles para este recurso?',t:'num',u:'tomas',show:a=>a.inst==='Sí',calc:'tomas'},
    {k:'toma',q:'¿Hay toma de corriente en el punto del recurso?',t:'yn',req:1,show:a=>a.inst==='Sí',bad:'No',why:'Sin toma de corriente'},
    {k:'tipoT',q:'Tipo de toma',t:'chips',o:['Schuko','Industrial','Regleta existente'],show:a=>a.toma==='Sí'},
-   {k:'elec',q:'¿Quién hace la instalación eléctrica?',t:'chips',o:['Instalación propia','Electricista por nuestra parte','Instalación por parte del cliente'],req:1,bad:'Electricista por nuestra parte',why:'Contratar electricista',bad2:'Instalación por parte del cliente',why2:'Instalación eléctrica a cargo del cliente: coordinar y confirmar plazos'}]],
+   {k:'elec',q:'¿Quién hace la instalación eléctrica?',t:'chips',o:['Instalación por personal de Reina','Electricista por nuestra parte','Instalación por parte del cliente'],req:1,bad:'Electricista por nuestra parte',why:'Contratar electricista',bad2:'Instalación por parte del cliente',why2:'Instalación eléctrica a cargo del cliente: coordinar y confirmar plazos'}]],
   ['Red',[
    {k:'lan',q:'¿Hay red LAN cerca?',t:'yn'},
    {k:'lanD',q:'Distancia a la toma de red / switch',t:'num',u:'m',show:a=>a.lan==='Sí'},
    {k:'wifi',q:'Wifi en este punto',t:'chips',o:['Buena','Débil','No hay']},
    {k:'redInst',q:'¿Se puede hacer instalación de red?',t:'yn',show:a=>a.lan!=='Sí'},
-   {k:'redQuien',q:'¿Quién hace la instalación de red?',t:'chips',o:['Instalación propia','Instalador por nuestra parte','Instalación por parte del cliente'],req:1,bad:'Instalador por nuestra parte',why:'Contratar instalador de red',bad2:'Instalación por parte del cliente',why2:'Red de datos a cargo del cliente: coordinar y confirmar plazos'}]]
+   {k:'redQuien',q:'¿Quién hace la instalación de red?',t:'chips',o:['Instalación por personal de Reina','Instalador por nuestra parte','Instalación por parte del cliente'],req:1,bad:'Instalador por nuestra parte',why:'Contratar instalador de red',bad2:'Instalación por parte del cliente',why2:'Red de datos a cargo del cliente: coordinar y confirmar plazos'}]]
  ],
  proyector:[['Proyector',[
    {k:'pos',q:'¿Dónde se puede colocar?',t:'chips',o:['Techo','Truss','Pared','Suelo','Cabina'],req:1},
@@ -201,7 +201,7 @@ const VTLAB={proyector:'Proyector',monitor:'Pantalla',tactil:'Táctil',audio:'Au
 
 let VV=null;   // {data, S:{a,mat}, pend:{set,mat}, token, autor, open, tab, local:{}}
 const vesc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const vA=s=>VV.S.a[s]||(VV.S.a[s]={});
+const vA=s=>{const o=VV.S.a[s]||(VV.S.a[s]={});if(o.elec==='Instalación propia')o.elec='Instalación por personal de Reina';if(o.redQuien==='Instalación propia')o.redQuien='Instalación por personal de Reina';return o};
 const vVis=(q,a)=>!q.show||q.show(a);
 const vPre=(G,p,lab)=>G.map(([g,qs])=>[lab||g,qs.map(q=>({...q,k:p+q.k,calc:q.calc?p+q.calc:undefined,why:q.why&&lab?q.why+' ('+lab.split(' · ')[0]+')':q.why,why2:q.why2,show:q.show?(a=>q.show(Object.fromEntries(Object.entries(a).filter(([k])=>k.startsWith(p)).map(([k,v])=>[k.slice(p.length),v])))):undefined}))]);
 function vUnits(item){const out=[];let rep=false;item.eq.forEach((e,i)=>{
